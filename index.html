@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>羊奶 CRM (v6.0 - Fast Billing & Thermal Print)</title>
+<title>羊奶 CRM (v6.1 - Fast Billing & Thermal Print)</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -159,16 +160,10 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
 <header class="topbar no-print">
   <button class="brand" @click="reloadPage">
     <span class="brand-logo"><i class="fas fa-leaf"></i></span>
-    <span><b>五寮尖 羊奶 CRM</b><small>v6.0 · 熱感帳單列印</small></span>
+    <span><b>五寮尖 羊奶 CRM</b><small>v6.1 · 熱感帳單列印</small></span>
   </button>
   <div class="top-actions">
-    <template v-if="currentTab==='list'">
-      <button class="icon-btn" @click="triggerImport" title="匯入資料 (JSON)" aria-label="匯入"><i class="fas fa-file-import"></i></button>
-      <button class="icon-btn" @click="exportData" title="匯出備份" aria-label="匯出"><i class="fas fa-file-export"></i></button>
-      <input type="file" ref="fileInput" style="display:none" @change="handleImport" accept=".json">
-    </template>
     <button type="button" id="topConn" class="icon-btn" title="印表機連線" aria-label="印表機連線" style="width:auto;padding:0 12px;border-radius:999px;display:flex;align-items:center;gap:7px;font-weight:900;font-size:13px"><span id="topConnDot" style="width:10px;height:10px;border-radius:50%;background:#e67e22;display:inline-block"></span><span id="topConnState">檢查中</span></button>
-      <button class="icon-btn" @click="settingsModal.show = true" title="設定" aria-label="設定"><i class="fas fa-cog"></i></button>
   </div>
 </header>
 
@@ -290,7 +285,7 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
                                 </div>
                             </div>
 
-
+                            
     <div class="months">
       <div v-for="(monthData, mIndex) in monthsGrid" :key="mIndex" class="month-card">
         <div class="month-head" @click="toggleMonth(monthData.days)">
@@ -298,11 +293,6 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
           <template v-if="monthData.total > 0">
             <span class="month-sum no-print">{{ monthData.total }}瓶 / ${{ monthData.amount }}</span>
             <span style="display:none" class="print-only">本月: {{ monthData.total }}瓶 (${{ monthData.amount }})</span>
-            <span class="month-actions">
-              <button @click.stop="quickBillMonth(monthData)" class="bill-btn no-print"><i class="fas fa-file-invoice-dollar"></i> 一鍵出帳</button>
-              <button type="button" @click.stop class="receipt-open-btn no-print" :data-month="monthData.title" :data-qty="monthData.total" :data-customer="form.customerName" :data-price="form.unitPrice" :data-type="form.type" :data-remark="form.remark" aria-label="收據列印"><i class="fas fa-receipt"></i>收據列印</button>
-              <button type="button" @click.stop class="bill-open-btn no-print" :data-month="monthData.title" :data-days="JSON.stringify(monthData.days.map(d=>d.qty))" :data-start="monthData.startDay" :data-has-next="monthsGrid[mIndex+1] ? '1' : ''" :data-next-month="monthsGrid[mIndex+1] ? monthsGrid[mIndex+1].title : ''" :data-next-days="monthsGrid[mIndex+1] ? JSON.stringify(monthsGrid[mIndex+1].days.map(d=>d.qty)) : ''" :data-next-start="monthsGrid[mIndex+1] ? monthsGrid[mIndex+1].startDay : ''" :data-customer="form.customerName" :data-area="form.area" :data-price="form.unitPrice" :data-type="form.type" :data-serial="form.serialNo" :data-remark="form.remark" :data-selected="JSON.stringify(form.selectedDays)" :data-ignore="form.ignoreHolidays ? '1' : ''" :data-holidays="JSON.stringify(specialDays)" aria-label="帳單列印"><i class="fas fa-file-invoice"></i>帳單列印</button>
-            </span>
           </template>
         </div>
         <div class="cal">
@@ -344,16 +334,25 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
   </section>
 
   <section class="step-card no-print">
-    <div class="step-head"><span class="step-num">4</span><div><h2>帳單</h2><small>複製後貼到 LINE 傳給顧客</small></div></div>
+    <div class="step-head"><span class="step-num">4</span><div><h2>帳單與列印</h2><small>依上方排單區間（1–12 個月）一次處理</small></div></div>
     <div class="mode-seg">
       <button @click="copyMode='A'" :class="copyMode==='A'?'on':''">明細</button>
       <button @click="copyMode='B'" :class="copyMode==='B'?'on':''">月結</button>
     </div>
     <textarea readonly v-model="generatedBillText" class="bill-text"></textarea>
-    <div style="display:flex;gap:10px;margin-top:13px;flex-wrap:wrap">
-      <button class="pill-btn primary" @click="copyBill" style="flex:1;min-height:54px;justify-content:center;font-size:16px"><i class="far fa-copy"></i>複製帳單</button>
-      <button class="pill-btn" @click="printCalendar" style="min-height:54px"><i class="fas fa-print"></i>列印明細</button>
-      <button v-if="editMode" class="pill-btn danger" @click="deleteOrder" :disabled="isSaving" style="min-height:54px"><i class="fas fa-trash-alt"></i>刪除作廢</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px">
+      <button type="button" class="bill-open-btn no-print" style="justify-content:center;min-height:58px;font-size:17px"
+        :data-months="JSON.stringify(monthsGrid.map(m=>({month:m.title,start:m.startDay,days:m.days.map(d=>d.qty)})))"
+        :data-customer="form.customerName" :data-area="form.area" :data-price="form.unitPrice"
+        :data-type="form.type" :data-serial="form.serialNo" :data-remark="form.remark"
+        aria-label="印帳單"><i class="fas fa-file-invoice"></i>印帳單</button>
+      <button type="button" class="receipt-open-btn no-print" style="justify-content:center;min-height:58px;font-size:17px"
+        :data-period="dateRange.start===dateRange.end?dateRange.start:(dateRange.start+' ～ '+dateRange.end)"
+        :data-qty="totalCount" :data-customer="form.customerName" :data-price="form.unitPrice"
+        :data-type="form.type" :data-remark="form.remark"
+        aria-label="印收據"><i class="fas fa-receipt"></i>印收據</button>
+      <button class="pill-btn primary" @click="quickBillRange" style="min-height:54px;justify-content:center;font-size:16px"><i class="far fa-copy"></i>一鍵出帳（複製）</button>
+      <button v-if="editMode" class="pill-btn danger" @click="deleteOrder" :disabled="isSaving" style="min-height:54px;justify-content:center"><i class="fas fa-trash-alt"></i>刪除作廢</button>
     </div>
   </section>
   <div style="height:74px" class="no-print"></div>
@@ -370,9 +369,7 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
 <!-- 底部導覽 -->
 <nav v-if="currentTab!=='create'" class="bottom-nav no-print">
   <button :class="['bn-btn', currentTab==='list'?'on':'']" @click="switchTab('list')"><i class="fas fa-th-large"></i>訂單</button>
-  <button class="bn-btn" id="navBill" type="button"><i class="fas fa-file-invoice"></i>帳單列印</button>
   <button class="bn-fab" @click="switchToCreate" aria-label="新增訂單"><i class="fas fa-plus"></i></button>
-  <button class="bn-btn" id="navReceipt" type="button"><i class="fas fa-receipt"></i>收據</button>
   <button class="bn-btn" @click="settingsModal.show = true"><i class="fas fa-cog"></i>設定</button>
 </nav>
 
@@ -429,6 +426,14 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
         </div>
         <button class="pill-btn primary" @click="saveSettings" style="width:100%;min-height:56px;justify-content:center;font-size:16px">儲存連線設定</button>
       </div>
+      <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
+        <label style="font-weight:900;color:var(--muted);font-size:13.5px;display:block;margin-bottom:8px">資料備份</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <button class="pill-btn" @click="triggerImport" style="min-height:52px;justify-content:center"><i class="fas fa-file-import"></i>匯入</button>
+          <button class="pill-btn" @click="exportData" style="min-height:52px;justify-content:center"><i class="fas fa-file-export"></i>匯出</button>
+        </div>
+        <input type="file" ref="fileInput" style="display:none" @change="handleImport" accept=".json">
+      </div>
     </div>
   </div>
 </div>
@@ -467,7 +472,7 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
 
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
-        const DB_PREFIX = 'wlj_crm_v4_';
+        const DB_PREFIX = 'wlj_crm_v4_'; 
         const SERIAL_PREFIX = 'WL'; // 設定流水號前綴
 
         createApp({
@@ -486,7 +491,7 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
                 const modal = reactive({ show: false, title: '', message: '', type: 'info' });
                 const settingsModal = reactive({ show: false });
                 const historyModal = reactive({ show: false, customerName: '', orders: [], selectedIds: [] });
-
+                
                 // 定義 Webhook 可以發送的欄位清單
                 const gasFieldOptions = [
                     { key: 'serialNo', label: '流水號' },
@@ -501,7 +506,7 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
                     { key: 'dateList', label: '詳細日期列表' }
                 ];
 
-                const settings = reactive({
+                const settings = reactive({ 
                     gasUrl: '',
                     gasFields: gasFieldOptions.map(f => f.key) // 預設全選
                 });
@@ -513,16 +518,16 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
                 const fileInput = ref(null);
 
                 const statusOptions = ['暫存', '已通知', '已出帳', '已收款', '停送', '開學送', '天天送'];
-                const filterStatus = ref(['暫存', '已通知', '已出帳', '已收款', '開學送', '天天送']);
-
+                const filterStatus = ref(['暫存', '已通知', '已出帳', '已收款', '開學送', '天天送']); 
+                
                 const groupByField = ref('status');
                 const groupModes = [
                     { key: 'status', label: '狀態', icon: 'fas fa-tasks' }
                 ];
 
                 const dateRange = reactive({ start: '', end: '' });
-                const form = reactive({
-                    serialNo: '', customerName: '', area: '', unitPrice: 30,
+                const form = reactive({ 
+                    serialNo: '', customerName: '', area: '', unitPrice: 30, 
                     status: '暫存', type: '晨間', selectedDays: [1,2,3,4,5],
                     ignoreHolidays: false, remark: ''
                 });
@@ -533,8 +538,6 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
                 const showModal = (t, m, type='success') => { modal.title = t; modal.message = m; modal.type = type; modal.show = true; };
                 const closeModal = () => modal.show = false;
                 const reloadPage = () => window.location.reload();
-
-                const printCalendar = () => { window.print(); };
 
                 const deleteOrder = async () => {
                     if (!currentOrderId.value) return;
@@ -579,17 +582,17 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
                     dateRange.start = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;
                     dateRange.end = dateRange.start;
 
-                    onValue(dbRef(db, `${DB_PREFIX}orders`), (s) => {
-                        const d = s.val();
-                        orders.value = d ? Object.entries(d).map(([k, v]) => ({ id: k, ...v })) : [];
-                        loading.value = false;
+                    onValue(dbRef(db, `${DB_PREFIX}orders`), (s) => { 
+                        const d = s.val(); 
+                        orders.value = d ? Object.entries(d).map(([k, v]) => ({ id: k, ...v })) : []; 
+                        loading.value = false; 
                     });
                     onValue(dbRef(db, `${DB_PREFIX}customers`), (s) => { savedCustomers.value = s.val() ? Object.values(s.val()) : []; });
                     onValue(dbRef(db, `${DB_PREFIX}settings/holidays`), (s) => { specialDays.value = s.val() || {}; });
-
-                    onValue(dbRef(db, `${DB_PREFIX}settings/config`), (s) => {
+                    
+                    onValue(dbRef(db, `${DB_PREFIX}settings/config`), (s) => { 
                         if(s.val()) {
-                            settings.gasUrl = s.val().gasUrl || '';
+                            settings.gasUrl = s.val().gasUrl || ''; 
                             if(s.val().gasFields) {
                                 settings.gasFields = s.val().gasFields;
                             }
@@ -599,7 +602,7 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
 
                 const saveSettings = async () => {
                     try {
-                        await update(dbRef(db, `${DB_PREFIX}settings/config`), {
+                        await update(dbRef(db, `${DB_PREFIX}settings/config`), { 
                             gasUrl: settings.gasUrl,
                             gasFields: settings.gasFields
                         });
@@ -611,7 +614,7 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
                     return orders.value.filter(o => {
                         const statusMatch = filterStatus.value.includes(o.status || '暫存');
                         const searchLower = searchQuery.value.toLowerCase();
-                        const searchMatch = !searchQuery.value ||
+                        const searchMatch = !searchQuery.value || 
                                             (o.customerName && o.customerName.toLowerCase().includes(searchLower)) ||
                                             (o.area && o.area.toLowerCase().includes(searchLower)) ||
                                             (o.serialNo && o.serialNo.toLowerCase().includes(searchLower));
@@ -644,7 +647,7 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
                     try {
                         const key = btoa(encodeURIComponent(cust.name)).replace(/[^a-zA-Z0-9]/g, '');
                         await update(dbRef(db, `${DB_PREFIX}customers/${key}`), { status: newStatus });
-
+                        
                         const relatedOrders = orders.value.filter(o => o.customerName === cust.name && o.status === '暫存');
                         for(const order of relatedOrders) {
                             await update(dbRef(db, `${DB_PREFIX}orders/${order.id}`), { status: newStatus, updatedAt: new Date().toISOString() });
@@ -656,7 +659,7 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
                     try {
                         const key = btoa(encodeURIComponent(cust.name)).replace(/[^a-zA-Z0-9]/g, '');
                         await update(dbRef(db, `${DB_PREFIX}customers/${key}`), { area: newArea });
-
+                        
                         const relatedOrders = orders.value.filter(o => o.customerName === cust.name);
                         for(const order of relatedOrders) {
                             await update(dbRef(db, `${DB_PREFIX}orders/${order.id}`), { area: newArea, updatedAt: new Date().toISOString() });
@@ -666,20 +669,20 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
 
                 const applyQuickCycle = (daysArray) => {
                     form.selectedDays = daysArray;
-                    quantityMap.clear();
-
+                    quantityMap.clear(); 
+                    
                     const [sy, sm] = dateRange.start.split('-').map(Number);
                     const [ey, em] = dateRange.end.split('-').map(Number);
                     const start = new Date(sy, sm - 1, 1);
                     const end = new Date(ey, em, 0);
-
+                    
                     let current = new Date(start);
                     while(current <= end) {
                         const y = current.getFullYear();
                         const mStr = String(current.getMonth() + 1).padStart(2, '0');
                         const dStr = String(current.getDate()).padStart(2, '0');
                         const dayOfWeek = current.getDay();
-
+                        
                         if(form.selectedDays.includes(dayOfWeek)) {
                             const fDate = `${y}/${mStr}/${dStr}`;
                             const fDateDash = `${y}-${mStr}-${dStr}`;
@@ -699,44 +702,28 @@ body,#app,main{height:auto!important;overflow:visible!important;background:#fff!
                         applyQuickCycle(form.selectedDays);
                     }
                 };
-                const toggleDateQty = (d) => {
+                const toggleDateQty = (d) => { 
                     if (isCustomQtyMode.value && customQtyValue.value >= 2) {
                         let q = quantityMap.get(d.fullDate) || 0;
                         if (q === customQtyValue.value) q = 0;
                         else q = customQtyValue.value;
                         quantityMap.set(d.fullDate, q);
                     } else {
-                        let q = d.qty;
-                        if (q === 0) q = 1; else if (q === 1) q = 2; else q = 0;
+                        let q = d.qty; 
+                        if (q === 0) q = 1; else if (q === 1) q = 2; else q = 0; 
                         quantityMap.set(d.fullDate, q);
                     }
                 };
 
-const quickBillMonth = async (monthData) => {
-if(!form.customerName) {
-showModal('提示', '請先輸入顧客姓名', 'error');
-return;
-}
-const [y, m] = monthData.title.split('-');
-const active = monthData.days.filter(d => d.qty > 0);
-if(active.length === 0) return;
-
-const totalBtls = active.reduce((acc, d) => acc + d.qty, 0);
-const amount = totalBtls * form.unitPrice;
-
-const details = active.map(d => `${parseInt(d.dateStr)}${d.qty!==1?'*'+d.qty:''}`).join('、');
-const paymentInfo = `\n\n備註：\n${form.remark || '無'}\n\n🎋 3) 轉帳匯款:\n- 三峽分局\n帳號：03113250513672\n戶名：邱順群\n\n🍃 4）LinePay好友轉帳，\n可加LINEID：qwerty1025\n請小幫手:賣羊奶的阿順收\n🔗 Line連結: https://line.me/ti/p/mMAa5btwik`;
-
-const text = `配送帳單 (${monthData.title})\n流水號：${form.serialNo || '未產生'}\n顧客：${form.customerName}\n\n🔺 ${parseInt(m)}月\n${details}\n------------------\n共：${totalBtls} 瓶\n應收：NT$${amount.toLocaleString()}${paymentInfo}`;
-
+const quickBillRange = async () => {
+if(!form.customerName) { showModal('提示', '請先輸入顧客姓名', 'error'); return; }
+if(totalCount.value === 0) { showModal('提示', '尚未排單，沒有可出帳的瓶數', 'error'); return; }
 try {
-await navigator.clipboard.writeText(text);
+await navigator.clipboard.writeText(generatedBillText.value);
 form.status = '已出帳';
 await saveOrder(false);
-showModal('一鍵出帳完成', `已自動切換訂單為「已出帳」！\n\n${parseInt(m)}月帳單已複製至剪貼簿：\n共 ${totalBtls} 瓶，應收 $${amount.toLocaleString()}`);
-} catch(err) {
-console.error('出帳失敗', err);
-}
+showModal('一鍵出帳完成', `已標記為「已出帳」，帳單已複製（${dateRange.start} ～ ${dateRange.end}，共 ${totalCount.value} 瓶，應收 $${totalAmount.value.toLocaleString()}），貼到 LINE 即可傳給顧客。`);
+} catch(err) { console.error('出帳失敗', err); }
 };
 
 const getSmartColumnWidth = (count) => {
@@ -842,7 +829,7 @@ active.push({ fullDate: k, dateStr: d, qty: quantityMap.get(k)});
 }
 }
 if (active.length === 0) return '尚未選擇日期';
-const header = active[0].fullDate.substring(0, 7).replace('/', '-');
+const header = (() => { const a = active[0].fullDate.substring(0, 7).replace('/', '-'); const b = active[active.length-1].fullDate.substring(0, 7).replace('/', '-'); return a === b ? a : a + ' ～ ' + b; })();
 const byMonth = {};
 active.forEach(d => {
 const k = d.fullDate.substring(0, 7);
@@ -870,7 +857,6 @@ const paymentInfo = `\n\n備註：\n${form.remark || '無'}\n\n🎋 3) 轉帳匯
 
 return `配送帳單 (${header})\n流水號：${form.serialNo || '未產生'}\n顧客：${form.customerName}\n${details}------------------\n總計：${totalCount.value} 瓶\n應收：NT$${totalAmount.value}${paymentInfo}`;
 });
-const copyBill = () => { navigator.clipboard.writeText(generatedBillText.value).then(() => showModal('複製成功', '明細已複製'));};
 
                 const saveOrder = async (switchToList = true) => {
                     if (!form.customerName) { showModal('錯誤', '請輸入姓名', 'error'); return; }
@@ -899,29 +885,29 @@ const copyBill = () => { navigator.clipboard.writeText(generatedBillText.value).
 
                         const datesObj = {};
                         for (const [k, v] of quantityMap.entries()) { if(v > 0) datesObj[toSafeKey(k)] = v; }
-
+                        
                         const payload = {
                             serialNo: targetSerial, customerName: form.customerName, area: form.area || '未分區', unitPrice: form.unitPrice || 30,
                             status: form.status || '暫存', type: form.type || '晨間', selectedDays: form.selectedDays || [],
-                            totalAmount: totalAmount.value, totalCount: totalCount.value, dates: datesObj,
+                            totalAmount: totalAmount.value, totalCount: totalCount.value, dates: datesObj, 
                             updatedAt: new Date().toISOString(), ignoreHolidays: form.ignoreHolidays || false, remark: form.remark || ''
                         };
 
                         if (editMode.value && currentOrderId.value) {
                             await update(dbRef(db, `${DB_PREFIX}orders/${currentOrderId.value}`), payload);
-                        } else {
-                            payload.createdAt = new Date().toISOString();
-                            const res = await push(dbRef(db, `${DB_PREFIX}orders`), payload);
+                        } else { 
+                            payload.createdAt = new Date().toISOString(); 
+                            const res = await push(dbRef(db, `${DB_PREFIX}orders`), payload); 
                             currentOrderId.value = res.key;
                             editMode.value = true;
                         }
-
+                        
                         const key = btoa(encodeURIComponent(form.customerName)).replace(/[^a-zA-Z0-9]/g, '');
-                        await update(dbRef(db, `${DB_PREFIX}customers/${key}`), {
+                        await update(dbRef(db, `${DB_PREFIX}customers/${key}`), { 
                             name: form.customerName, area: form.area, unitPrice: form.unitPrice,
-                            type: form.type, status: form.status, ignoreHolidays: form.ignoreHolidays
+                            type: form.type, status: form.status, ignoreHolidays: form.ignoreHolidays 
                         });
-
+                        
                         // 背景傳送資料至 Google Sheet (Webhook)
                         if (settings.gasUrl) {
                             try {
@@ -958,12 +944,12 @@ const copyBill = () => { navigator.clipboard.writeText(generatedBillText.value).
                                 console.error('Webhook error', e);
                             }
                         }
-
+                        
                         if(switchToList) {
                             showModal('儲存成功', `訂單 #${targetSerial} 已更新`);
                             switchTab('list');
                         }
-                    } catch (e) { showModal('儲存失敗', e.message, 'error'); }
+                    } catch (e) { showModal('儲存失敗', e.message, 'error'); } 
                     finally { isSaving.value = false; }
                 };
 
@@ -983,39 +969,39 @@ const copyBill = () => { navigator.clipboard.writeText(generatedBillText.value).
                     form.remark = o.remark || '';
                     quantityMap.clear();
 
-                    if(o.dates) {
+                    if(o.dates) { 
                         const keys = Object.keys(o.dates).sort();
                         if (keys.length > 0) {
-                            const startKey = keys[0];
-                            const endKey = keys[keys.length - 1];
+                            const startKey = keys[0]; 
+                            const endKey = keys[keys.length - 1]; 
                             dateRange.start = startKey.replace(/\//g, '-').substring(0, 7);
                             dateRange.end = endKey.replace(/\//g, '-').substring(0, 7);
                         }
 
-                        for(const [k, v] of Object.entries(o.dates)) {
-                            quantityMap.set(k.replace(/-/g, '/'), v);
-                        }
+                        for(const [k, v] of Object.entries(o.dates)) { 
+                            quantityMap.set(k.replace(/-/g, '/'), v); 
+                        } 
                     }
-                    isSidebarOpen.value = true;
+                    isSidebarOpen.value = true; 
                     switchTab('create');
                 };
 
-                const onNameInput = () => {
-                    const f = savedCustomers.value.find(c => c.name === form.customerName);
-                    if (f) {
+                const onNameInput = () => { 
+                    const f = savedCustomers.value.find(c => c.name === form.customerName); 
+                    if (f) { 
                         form.area = f.area || ''; form.unitPrice = f.unitPrice || 30;
-                        if(f.type) form.type=f.type; if(f.status) form.status=f.status;
+                        if(f.type) form.type=f.type; if(f.status) form.status=f.status; 
                         form.ignoreHolidays = f.ignoreHolidays || false;
-                    }
+                    } 
                 };
 
                 const switchTab = (t) => {
-                    if (t === 'create' && !editMode.value) {
+                    if (t === 'create' && !editMode.value) { 
                         form.serialNo=''; form.customerName=''; form.area=''; form.unitPrice=30; form.remark='';
                         form.status='暫存'; form.type='晨間'; form.selectedDays=[1,2,3,4,5]; form.ignoreHolidays=false;
                         quantityMap.clear();
                         isSidebarOpen.value = true;
-                    }
+                    } 
                     else if (t === 'list') { editMode.value = false; currentOrderId.value = null; }
                     currentTab.value = t;
                 };
@@ -1028,18 +1014,18 @@ const copyBill = () => { navigator.clipboard.writeText(generatedBillText.value).
                     }
                 };
                 const removeHoliday = (date) => { if(confirm('移除此假日？')) remove(dbRef(db, `${DB_PREFIX}settings/holidays/${date}`)); };
-
+                
                 const formatDateRangeShort = (dates) => {
                     if (!dates) return '';
                     const keys = Object.keys(dates).sort();
                     if (keys.length === 0) return '';
-                    const start = keys[0].replace(/-/g, '/');
+                    const start = keys[0].replace(/-/g, '/'); 
                     const end = keys[keys.length - 1].replace(/-/g, '/');
                     return start === end ? start : `${start} ~ ${end}`;
                 };
 
                 const uniqueAreas = computed(() => [...new Set(savedCustomers.value.map(c => c.area).filter(Boolean))]);
-                const getStatusColorBg = (s) => {
+                const getStatusColorBg = (s) => { 
                     switch(s){ case '已通知':return 'bg-amber-400'; case '已出帳':return 'bg-blue-400'; case '已收款':return 'bg-emerald-400'; case '停送': return 'bg-stone-700'; case '開學送': return 'bg-teal-400'; case '天天送': return 'bg-indigo-400'; default:return 'bg-stone-300'; }
                 };
                 const getStatusBtnClass = (s) => {
@@ -1057,7 +1043,7 @@ const copyBill = () => { navigator.clipboard.writeText(generatedBillText.value).
                     currentTab, loading, isSaving, editMode, switchTab, switchToCreate,
                     form, savedCustomers, uniqueAreas, onNameInput, dayMap,
                     monthsGrid, toggleDateQty, modal, showModal, closeModal,
-                    totalCount, totalAmount, generatedBillText, copyBill,
+                    totalCount, totalAmount, generatedBillText, quickBillRange, 
                     settingsModal, settings, gasFieldOptions, saveSettings, newHoliday, addHoliday, removeHoliday, specialDays,
                     saveOrder, editOrder, formatDateRangeShort,
                     getStatusColorBg, getTypeDotClass, reloadPage, copyMode,
@@ -1065,10 +1051,10 @@ const copyBill = () => { navigator.clipboard.writeText(generatedBillText.value).
                     statusOptions, filterStatus, filteredOrders, dateRange,
                     groupByField, groupModes, groupedOrders, getGroupColor,
                     historyModal, openHistory, toggleHistorySelection, combinedBillText, copyCombinedBill,
-                    toggleMonth, applyQuickCycle, quickBillMonth, updateCustomerStatus, updateCustomerArea,
+                    toggleMonth, applyQuickCycle, updateCustomerStatus, updateCustomerArea,
                     searchQuery, quickUpdateStatus, isSidebarOpen,
                     getSmartColumnWidth, getSmartGridCols, getStatusBtnClass,
-                    printCalendar, deleteOrder,
+                    deleteOrder,
                     isCustomQtyMode, customQtyValue, generateDates
                 };
             }
@@ -1223,47 +1209,21 @@ label.rc-f>span{display:block;margin-bottom:6px}
 </section>
 
 <section class="rc-card">
-<h3>連線與列印</h3>
-<p class="rc-hint">先開 XP-Q90EC 電源並裝好 58mm 紙。點「連線印表機」後選你的印表機（名稱常見 Printer001 或 XP-Q90EC）。連上後下方 log 會列出服務與特徵 UUID。</p>
-<div class="rc-btns">
-<button type="button" class="rc-btn rc-btn-primary" id="rcConnect">🔗 連線印表機</button>
-<button type="button" class="rc-btn" id="rcDisconnect" disabled>斷線</button>
-<button type="button" class="rc-btn rc-btn-small" id="rcTest" disabled>測試列印</button>
-</div>
-<div class="rc-row" style="margin-top:12px">
-<label class="rc-f"><span>傳送區塊大小</span>
-<select id="rcChunk">
-<option value="20">20 bytes（最穩，較慢）</option>
-<option value="100" selected>100 bytes（建議，防斷續）</option>
-<option value="120">120 bytes（較快）</option>
-<option value="180">180 bytes（較快）</option>
-</select></label>
-<label class="rc-f"><span>每段間隔</span>
-<select id="rcDelay">
-<option value="12">12 ms</option>
-<option value="5">5 ms（較快）</option>
-<option value="18">18 ms</option>
-<option value="20" selected>20 ms（建議，防斷續）</option>
-<option value="25">25 ms（缺行時選）</option>
-</select></label>
-</div>
-<label class="rc-check"><input type="checkbox" id="rcCut" checked> 列印後自動半切紙（GS V）</label>
+<h3>列印</h3>
+<p class="rc-hint">整張收據會轉成一張圖片印出。未連線時按下方「列印收據」會自動連線（或點頁面頂端連線燈）。</p>
 <div class="rc-copies" role="group" aria-label="列印份數">
 <button type="button" class="rc-btn rc-active" id="rcCopies1">印 1 份</button>
 <button type="button" class="rc-btn" id="rcCopies2">印 2 份</button>
 </div>
 <div class="rc-progress" id="rcProgress"><i id="rcProgressBar"></i></div>
 <div class="rc-status" id="rcStatus">尚未列印。</div>
-</section>
-
-<section class="rc-card">
-<h3>連線 log</h3>
-<p class="rc-hint">連線後這裡會列出印表機的服務／特徵 UUID。若印不出來，把這段截圖或複製下來回報。</p>
+<details style="margin-top:10px">
+<summary style="font-weight:800;color:#6b7a6e;cursor:pointer;padding:8px 2px">連線 log（出問題時展開截圖）</summary>
 <pre id="rcLog"></pre>
 <div class="rc-btns" style="margin-top:10px">
 <button type="button" class="rc-btn rc-btn-small" id="rcCopyLog">複製 log</button>
-<button type="button" class="rc-btn rc-btn-small" id="rcClearLog">清除 log</button>
 </div>
+</details>
 </section>
 </div>
 <div class="rc-foot">
@@ -1285,54 +1245,12 @@ label.rc-f>span{display:block;margin-bottom:6px}
 <div class="rc-banner" id="blNoBt">⚠️ 這個瀏覽器沒有 Web Bluetooth，無法連印表機（預覽不受影響）。請用 iPhone 的 <b>Bluefy</b> App 開啟本頁的 HTTPS 網址再列印。</div>
 <div class="rc-banner" id="blNoHttps">⚠️ 目前不是 HTTPS（安全連線），Web Bluetooth 會被瀏覽器擋下。請改用 HTTPS 網址開啟。</div>
 <section class="rc-card">
-<h3>帳單範圍</h3>
-<p class="rc-hint" id="blHint">單月印所選月份；雙月連同下一個月一起印，兩張月曆表格上下排列，合計為兩月總和。</p>
-<div class="bl-mode" role="group" aria-label="單月或雙月">
-<button type="button" class="rc-btn rc-active" id="blMode1">單月</button>
-<button type="button" class="rc-btn" id="blMode2">雙月</button>
-</div>
-<div class="rc-upper" id="blSummary"></div>
-</section>
-<section class="rc-card">
-<h3>帳單預覽</h3>
-<p class="rc-hint">下方就是實際印出來的版面（384 點寬，58mm 紙）：黑圈為配送日，xN 為當日瓶數。</p>
+<h3>帳單預覽（一張長圖）</h3>
+<p class="rc-hint" id="blHint"></p>
+<div class="rc-upper" id="blSummary" style="margin-bottom:12px"></div>
 <div class="rc-paper"><canvas id="blCanvas" width="384" height="900"></canvas></div>
-</section>
-
-<section class="rc-card" id="pmSettingsCard">
-<h3>列印模組設定（記住）</h3>
-<p class="rc-hint">開站自動檢查連線；已授權裝置自動重連，首次授權需點連線。字體預設韌體預設字體，黑體不好印可切換。</p>
-<div class="bl-mode" role="group" aria-label="字體模式">
-<button type="button" class="rc-btn" id="pmFontFirmware">韌體預設字體</button>
-<button type="button" class="rc-btn" id="pmFontRaster">點陣黑體</button>
-</div>
-<div class="rc-row" style="margin-top:12px">
-<label class="rc-f"><span>帳單份數</span><select id="pmBillCopies"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-<label class="rc-f"><span>收據份數</span><select id="pmReceiptCopies"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-</div>
-<div class="rc-row">
-<label class="rc-f"><span>傳輸速率</span><select id="pmSpeed"><option value="conservative">保守 64B/30ms</option><option value="standard">標準 100B/20ms</option><option value="fast">高速 120B/5ms</option></select></label>
-<label class="rc-f"><span>列印濃度</span><select id="pmDensity"><option value="254">淡</option><option value="0">標準</option><option value="3">濃</option><option value="6">最濃</option></select></label>
-</div>
-<div class="rc-row">
-<label class="rc-f"><span>韌體中文編碼</span><select id="pmEncoding"><option value="gbk">GBK</option><option value="big5">Big5</option></select></label>
-<label class="rc-f"><span>點陣閾值</span><select id="pmThreshold"><option>150</option><option>170</option><option>185</option><option>200</option></select></label>
-</div>
-<pre id="pmTextPreview" style="display:none;white-space:pre-wrap;background:#fffdf5;border:1px dashed #d8cfae;border-radius:14px;padding:12px;font-size:13px;line-height:1.55;overflow:auto"></pre>
-<div class="rc-btns">
-<button type="button" class="rc-btn rc-btn-small" id="pmFwTest">韌體字體測試頁</button>
-<button type="button" class="rc-btn rc-btn-small" id="pmQualityTest">點陣品質測試</button>
-</div>
-</section>
-<section class="rc-card">
-<h3>連線與列印</h3>
-<p class="rc-hint">與收據共用同一台 XP-Q90EC 連線。先開電源並裝好 58mm 紙，點「連線印表機」後選你的印表機。</p>
-<div class="rc-btns">
-<button type="button" class="rc-btn bl-primary" id="blConnect">🔗 連線印表機</button>
-<button type="button" class="rc-btn" id="blDisconnect" disabled>斷線</button>
-<button type="button" class="rc-btn rc-btn-small" id="blTest" disabled>測試列印</button>
-</div>
-<div class="rc-copies bl-copies" role="group" aria-label="列印份數" style="margin-top:12px">
+<p class="rc-hint" style="margin-top:10px">上方就是實際印出的整張圖片，可上下捲動看完；黑圈為配送日，xN 為當日瓶數。未連線時按「列印帳單」會自動連線。</p>
+<div class="rc-copies bl-copies" role="group" aria-label="列印份數">
 <button type="button" class="rc-btn rc-active" id="blCopies1">印 1 份</button>
 <button type="button" class="rc-btn" id="blCopies2">印 2 份</button>
 </div>
@@ -1405,10 +1323,7 @@ $("rcStatus").textContent=text;
 var bs=$("blStatus");if(bs)bs.textContent=text;
 }
 function syncConnButtons(){
-var on=!!writeChar;
-$("rcDisconnect").disabled=!on;$("rcTest").disabled=!on;
-var bd=$("blDisconnect"),bt=$("blTest");
-if(bd)bd.disabled=!on;if(bt)bt.disabled=!on;
+topState(writeChar?"已連線":"點我連線",writeChar?"#1e9e57":"#e67e22");
 }
 function showConfirm(title,lines,okLabel,cancelLabel){
 return new Promise(function(resolve){
@@ -1616,8 +1531,7 @@ var sub=o.totalQty+" 瓶 / $"+money(o.amount);
 ctx.font="700 20px "+FONT;
 ctx.fillText(sub,W-PAD-8-ctx.measureText(sub).width,y+7);
 var wy=y+titleH;
-ctx.fillRect(PAD,wy,INNER,weekH);
-ctx.fillStyle="#fff";ctx.font="700 19px "+FONT;
+ctx.fillStyle="#000";ctx.font="700 19px "+FONT;
 ["一","二","三","四","五","六","日"].forEach(function(w,i){
 ctx.fillText(w,PAD+i*cellW+(cellW-ctx.measureText(w).width)/2,wy+4);
 });
@@ -1635,9 +1549,9 @@ var pos=o.startDay+idx,col=pos%7,row=Math.floor(pos/7);
 var cx=PAD+col*cellW,cy=wy+weekH+row*cellH;
 var label=String(idx+1);
 if(qty>0){
-ctx.fillStyle="#000";
-ctx.beginPath();ctx.arc(cx+cellW/2,cy+22,18,0,Math.PI*2);ctx.fill();
-ctx.fillStyle="#fff";ctx.font="700 19px "+FONT;
+ctx.strokeStyle="#000";ctx.lineWidth=3;
+ctx.beginPath();ctx.arc(cx+cellW/2,cy+22,17,0,Math.PI*2);ctx.stroke();
+ctx.fillStyle="#000";ctx.font="700 19px "+FONT;
 ctx.fillText(label,cx+(cellW-ctx.measureText(label).width)/2,cy+12);
 if(qty>1){
 ctx.fillStyle="#000";ctx.font="700 16px "+FONT;
@@ -1675,15 +1589,11 @@ drawCalendar(ctx,o,y);
 }else if(o.type==="table"){
 var ty=y;
 o.rows.forEach(function(row){
-if(row.header){ctx.fillStyle="#000";ctx.fillRect(PAD,ty,INNER,row.h)}
+if(row.header){ctx.fillStyle="#000";ctx.fillRect(PAD,ty,INNER,3)}
 var cx=PAD;
 row.cells.forEach(function(c,i){
 var colW=o.cols[i];
-if(c.label&&!row.header){
 ctx.fillStyle="#000";
-ctx.fillRect(cx,ty,3,row.h);
-}
-ctx.fillStyle=row.header?"#fff":"#000";
 ctx.font=(c.bold?"700 ":"400 ")+c.size+"px "+FONT;
 c.lines.forEach(function(l,li){
 var tw=ctx.measureText(l).width,x=cx+7;
@@ -1741,19 +1651,13 @@ if(currentType&&v){store.productNames[currentType]=v;saveStore()}
 }else if(id==="rcFarmer"||id==="rcFarmerAddr"||id==="rcFarmerId"){
 store.farmer={name:$("rcFarmer").value.trim(),address:$("rcFarmerAddr").value.trim(),id:$("rcFarmerId").value.trim()};
 saveStore();
-}else if(id==="rcChunk"||id==="rcDelay"||id==="rcCut"){
-store.settings.chunkSize=$("rcChunk").value;
-store.settings.chunkDelay=$("rcDelay").value;
-store.settings.optCut=$("rcCut").checked;
-saveStore();
 }
 }
 ["rcBuyer","rcTaxId","rcAddr","rcDate","rcPeriod","rcItemName","rcQty","rcPrice","rcNote",
-"rcFarmer","rcFarmerAddr","rcFarmerId","rcChunk","rcDelay"].forEach(function(id){
+"rcFarmer","rcFarmerAddr","rcFarmerId"].forEach(function(id){
 $(id).addEventListener("input",function(){persistField(id);refresh()});
 $(id).addEventListener("change",function(){persistField(id);refresh()});
 });
-$("rcCut").addEventListener("change",function(){persistField("rcCut")});
 $("rcToggleId").addEventListener("click",function(){
 var el=$("rcFarmerId"),show=el.type==="password";
 el.type=show?"text":"password";
@@ -1763,7 +1667,7 @@ function renderCopies(){
 $("rcCopies1").classList.toggle("rc-active",copies===1);
 $("rcCopies2").classList.toggle("rc-active",copies===2);
 }
-function setCopies(n){n=Math.min(5,Math.max(1,n));pmSettings.receiptCopies=n;pmSave();
+function setCopies(n){n=(n===2)?2:1;
 copies=n;renderCopies();
 store.settings.copies=n;saveStore();
 }
@@ -1780,7 +1684,7 @@ $("rcBuyer").value=currentCustomer;
 $("rcTaxId").value=saved.taxId||"";
 $("rcAddr").value=saved.address||"";
 $("rcDate").value=todayStr();
-$("rcPeriod").value=periodText(data.month);
+$("rcPeriod").value=data.period?String(data.period).split("～").map(function(p){return periodText(p.trim())}).join(" ～ "):periodText(data.month);
 $("rcPeriodLabel").textContent=$("rcPeriod").value?("・"+$("rcPeriod").value):"";
 $("rcItemName").value=defaultItemName(currentType);
 $("rcQty").value=(data.qty===undefined||data.qty===null)?"":String(data.qty);
@@ -1789,9 +1693,6 @@ $("rcNote").value=String(data.remark||"");
 $("rcFarmer").value=store.farmer.name||"";
 $("rcFarmerAddr").value=store.farmer.address||"";
 $("rcFarmerId").value=store.farmer.id||"";
-if(store.settings.chunkSize)$("rcChunk").value=(store.settings.chunkSize==="120"?"100":store.settings.chunkSize);
-if(store.settings.chunkDelay)$("rcDelay").value=(store.settings.chunkDelay==="5"?"20":store.settings.chunkDelay);
-if(typeof store.settings.optCut==="boolean")$("rcCut").checked=store.settings.optCut;
 copies=(store.settings.copies===2)?2:1;
 renderCopies();
 $("rcNoBt").classList.toggle("rc-show",!navigator.bluetooth);
@@ -1818,7 +1719,7 @@ if(!btn)return;
 e.preventDefault();
 e.stopPropagation();
 var d=btn.dataset||{};
-openReceipt({month:d.month,qty:d.qty,customer:d.customer,price:d.price,type:d.type,remark:d.remark});
+openReceipt({month:d.month,period:d.period,qty:d.qty,customer:d.customer,price:d.price,type:d.type,remark:d.remark});
 },true);
 
 /* ---------- 列印前檢查 ---------- */
@@ -1844,40 +1745,29 @@ if(!$("rcAddr").value.trim())warnings.push("地址未填");
 return {errors:errors,warnings:warnings};
 }
 
-/* ---------- ESC/POS 點陣（GS v 0） ---------- */
+/* ---------- ESC/POS 點陣（GS v 0）：整份文件一張 384px 長圖，內部分條傳輸 ---------- */
+var PRINT_STRIP=32,PRINT_CHUNK=100,PRINT_DELAY=12,PRINT_THRESHOLD=180;
 function canvasToRaster(cv){
 var ctx=cv.getContext("2d");
 var img=ctx.getImageData(0,0,W,cv.height).data;
 var bytesPerRow=W/8,chunks=[];
-chunks.push(new Uint8Array([0x1B,0x40,0x1D,0x28,0x4B,0x02,0x00,0x31,(typeof pmSettings!=='undefined'?pmSettings.density:0),0x1B,0x61,0x00]));
-/* GS v 0 分條48列：避免整張大封包緩衝溢位造成斷續 */
-for(var y0=0;y0<cv.height;y0+=48){
-var rows=Math.min(48,cv.height-y0);
+chunks.push(new Uint8Array([0x1B,0x40,0x1B,0x61,0x00]));
+for(var y0=0;y0<cv.height;y0+=PRINT_STRIP){
+var rows=Math.min(PRINT_STRIP,cv.height-y0);
 var seg=new Uint8Array(8+bytesPerRow*rows);
 seg.set([0x1D,0x76,0x30,0x00,bytesPerRow&0xFF,(bytesPerRow>>8)&0xFF,rows&0xFF,(rows>>8)&0xFF],0);
 for(var y=0;y<rows;y++)for(var x=0;x<W;x++){
 var i=((y0+y)*W+x)*4;
 var lum=0.299*img[i]+0.587*img[i+1]+0.114*img[i+2];
-if(img[i+3]>40&&lum<170)seg[8+y*bytesPerRow+(x>>3)]|=(0x80>>(x&7));
+if(img[i+3]>40&&lum<PRINT_THRESHOLD)seg[8+y*bytesPerRow+(x>>3)]|=(0x80>>(x&7));
 }
 chunks.push(seg);
 }
-chunks.push(new Uint8Array([0x0A,0x0A,0x0A,0x0A]));
-if($("rcCut").checked)chunks.push(new Uint8Array([0x1D,0x56,0x42,0x00]));
+chunks.push(new Uint8Array([0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x00]));
 var total=chunks.reduce(function(s,c){return s+c.length},0);
 var out=new Uint8Array(total),off=0;
 chunks.forEach(function(c){out.set(c,off);off+=c.length});
 return out;
-}
-function asciiTestBytes(){
-var lines=["XP-Q90EC TEST","------------------------------",
-"Bluetooth OK","ESC/POS raster ready","58mm / 384 dots","",
-new Date().toLocaleString(),"------------------------------",""];
-var bytes=[0x1B,0x40,0x1B,0x61,0x01];
-lines.join("\n").split("").forEach(function(ch){bytes.push(ch.charCodeAt(0)&0x7F)});
-bytes.push(0x0A,0x0A,0x0A,0x0A);
-if($("rcCut").checked)bytes.push(0x1D,0x56,0x42,0x00);
-return new Uint8Array(bytes);
 }
 
 /* ---------- Web Bluetooth（Bluefy） ---------- */
@@ -2012,6 +1902,7 @@ if(!writeChar)for(var w=0;w<writables.length;w++){if(writables[w].properties.wri
 if(!writeChar)writeChar=writables[0];
 log("選用寫入特徵："+writeChar.uuid+
 "（"+(writeChar.properties.write?"write":"writeWithoutResponse")+"）");
+try{localStorage.setItem("crmPrinterName",device.name||"")}catch(e){}
 setConn("on","已連線："+(device.name||"印表機"));
 syncConnButtons();
 setPrintStatus("印表機已連線，可以列印。");
@@ -2027,25 +1918,16 @@ function onDisconnected(){
 log("裝置已斷線。");
 writeChar=null;server=null;
 setConn("","未連線");
-syncConnButtons();pmTopState("已斷線","#c0392b");
-if(!pmManualDisconnect&&pmReconnectTries<3){pmReconnectTries++;
- var wait=[2000,5000,10000][pmReconnectTries-1];
- log("將於 "+(wait/1000)+" 秒後自動重連（第 "+pmReconnectTries+" 次）…");
- setTimeout(function(){if(!writeChar)pmAutoCheck()},wait)}
-pmManualDisconnect=false;
+syncConnButtons();topState("已斷線","#c0392b");
+if(!manualDisconnect&&reconnectTries<3){reconnectTries++;
+ var wait=[2000,5000,10000][reconnectTries-1];
+ log("將於 "+(wait/1000)+" 秒後自動重連（第 "+reconnectTries+" 次）…");
+ setTimeout(function(){if(!writeChar)autoCheck()},wait)}
+manualDisconnect=false;
 }
-$("rcConnect").addEventListener("click",connect);
-$("blConnect").addEventListener("click",connect);
-function doDisconnect(){pmManualDisconnect=true;
-if(device&&device.gatt&&device.gatt.connected)device.gatt.disconnect();
-onDisconnected();
-}
-$("rcDisconnect").addEventListener("click",doDisconnect);
-$("blDisconnect").addEventListener("click",doDisconnect);
-async function sendBytes(bytes,label,opts){opts=opts||{};
+async function sendBytes(bytes,label){
 if(!writeChar)throw new Error("尚未連線印表機");
-var chunk=opts.chunk||parseInt($("rcChunk").value,10)||100;
-var delay=opts.delay!==undefined?opts.delay:(parseInt($("rcDelay").value,10)||20);
+var chunk=PRINT_CHUNK,delay=PRINT_DELAY;
 var useNoResp=!writeChar.properties.write&&!!writeChar.properties.writeWithoutResponse;
 log(label+"：共 "+bytes.length+" bytes，區塊 "+chunk+"，間隔 "+delay+"ms，"+
 (useNoResp?"writeWithoutResponse":"writeWithResponse"));
@@ -2075,15 +1957,15 @@ setPrintStatus("尚未連線印表機，請先點「連線印表機」。");
 return false;
 }
 printing=true;
-$("rcPrint").disabled=true;$("rcTest").disabled=true;
-var blPr=$("blPrint"),blTe=$("blTest");if(blPr)blPr.disabled=true;if(blTe)blTe.disabled=true;
+$("rcPrint").disabled=true;
+var blPr=$("blPrint");if(blPr)blPr.disabled=true;
 try{
 await sendBytes(bytes,label);
 setPrintStatus(label+"完成 ✓（若沒出紙，檢查紙捲與電源）");
 return true;
 }catch(e){
 log(label+"失敗："+(e&&e.message?e.message:e));
-setPrintStatus(label+"失敗："+(e&&e.message?e.message:e)+"（可改區塊 20 bytes 再試）");
+setPrintStatus(label+"失敗："+(e&&e.message?e.message:e)+"（確認印表機電源與紙捲後再試）");
 toast(label+"失敗，詳見 log");
 return false;
 }finally{
@@ -2098,8 +1980,6 @@ if(blP2)blP2.classList.remove("rc-show");if(blB3)blB3.style.width="0";
 },1200);
 }
 }
-$("rcTest").addEventListener("click",function(){doPrint(asciiTestBytes(),"測試頁")});
-$("blTest").addEventListener("click",function(){doPrint(asciiTestBytes(),"測試頁")});
 $("rcPrint").addEventListener("click",async function(){
 var v=validate();
 if(v.errors.length){
@@ -2116,9 +1996,10 @@ toast("此瀏覽器無 Web Bluetooth，請用 Bluefy 開啟本頁列印");
 log("無 Web Bluetooth，無法列印。請用 Bluefy 開啟 HTTPS 網址。");
 return;
 }
+if(!writeChar){await connect()}
 if(!writeChar){
-toast("請先點「連線印表機」");
-setPrintStatus("尚未連線印表機，請先點「連線印表機」。");
+toast("尚未連線，請點頁面頂端連線燈");
+setPrintStatus("尚未連線印表機，請點頁面頂端連線燈。");
 return;
 }
 drawReceipt();
@@ -2135,7 +2016,6 @@ $("rcStatus").textContent="收據列印完成 ✓ 共 "+copies+" 份。印出後
 toast("列印完成（"+copies+" 份）");
 }
 });
-$("rcClearLog").addEventListener("click",function(){$("rcLog").textContent=""});
 $("rcCopyLog").addEventListener("click",async function(){
 var text=$("rcLog").textContent;
 try{await navigator.clipboard.writeText(text);toast("log 已複製")}
@@ -2149,42 +2029,20 @@ ta.remove();
 });
 
 
-/* ===== 配送帳單列印（月曆表格，單月/雙月） ===== */
+/* ===== 配送帳單列印：依排單區間 1–12 個月，一張長圖 ===== */
 var BILL_PAYMENT_LINES=["🎋 3) 轉帳匯款:", "- 三峽分局", "帳號：03113250513672", "戶名：邱順群", "", "🍃 4）LinePay好友轉帳，", "可加LINEID：qwerty1025", "請小幫手:賣羊奶的阿順收", "🔗 Line連結: https://line.me/ti/p/mMAa5btwik"];
-var billMode=1,billCopies=1,billData=null;
-function billMonthKey(month){
+var billCopies=1,billData=null;
+try{billCopies=(localStorage.getItem("crmBillCopies")==="2")?2:1}catch(e){}
+function billStartDay(month){
 var m=/^(\d{4})-(\d{1,2})$/.exec(String(month||"").trim());
-return m?{y:parseInt(m[1],10),m:parseInt(m[2],10)}:null;
-}
-function billNextKey(month){
-var k=billMonthKey(month);if(!k)return "";
-var m=k.m+1,y=k.y;if(m>12){m=1;y++}
-return y+"-"+(m<10?"0":"")+m;
-}
-function billStartDay(y,m){return (new Date(y,m-1,1).getDay()-1+7)%7}
-function billInferMonth(month,selected,holidays,ignore,qtyPerDay){
-var k=billMonthKey(month);
-var dim=new Date(k.y,k.m,0).getDate(),days=[];
-for(var d=1;d<=dim;d++){
-var dow=new Date(k.y,k.m-1,d).getDay();
-var ds=k.y+"-"+(k.m<10?"0":"")+k.m+"-"+(d<10?"0":"")+d;
-var on=selected.indexOf(dow)!==-1&&!(!ignore&&holidays[ds]);
-days.push(on?qtyPerDay:0);
-}
-return {month:month,startDay:billStartDay(k.y,k.m),days:days,inferred:true};
+if(!m)return 0;
+return (new Date(parseInt(m[1],10),parseInt(m[2],10)-1,1).getDay()-1+7)%7;
 }
 function billMonths(){
 if(!billData)return [];
-var list=[billData.first];
-if(billMode===2){
-if(billData.next)list.push(billData.next);
-else if(billData.selected.length)
-list.push(billInferMonth(billNextKey(billData.first.month),billData.selected,
-billData.holidays,billData.ignore,billData.qtyPerDay));
-}
-return list.map(function(mo){
+return billData.months.map(function(mo){
 var totalQty=mo.days.reduce(function(a,q){return a+num(q)},0);
-return {month:mo.month,startDay:mo.startDay,days:mo.days,inferred:!!mo.inferred,
+return {month:mo.month,startDay:mo.startDay,days:mo.days,
 totalQty:totalQty,amount:Math.floor(totalQty*num(billData.price))};
 });
 }
@@ -2193,6 +2051,11 @@ return {
 totalQty:months.reduce(function(a,m){return a+m.totalQty},0),
 amount:months.reduce(function(a,m){return a+m.amount},0)
 };
+}
+function billRangeText(months){
+if(!months.length)return "";
+var a=periodText(months[0].month),b=periodText(months[months.length-1].month);
+return a===b?a:(a+" ～ "+b);
 }
 function buildBillOps(){
 var months=billMonths(),tot=billTotals(months),ops=[];
@@ -2204,7 +2067,7 @@ function table(cols,rows){ops.push({type:"table",cols:cols,rows:rows})}
 blank(6);
 text("配送帳單",38,true,"center");
 blank(4);
-var range=months.map(function(m){return periodText(m.month)}).join(" ～ ");
+var range=billRangeText(months);
 text(range,20,true,"center");
 blank(8);
 table([72,112,72,INNER-72-112-72],[
@@ -2219,7 +2082,6 @@ months.forEach(function(mo){
 blank(12);
 ops.push({type:"calendar",title:periodText(mo.month),startDay:mo.startDay,
 days:mo.days,totalQty:mo.totalQty,amount:mo.amount});
-if(mo.inferred){blank(4);text("※ 本月依配送週期推算，實際以配送為準",16,false,"center")}
 });
 blank(12);
 table([140,INNER-140],[
@@ -2246,52 +2108,39 @@ function drawBill(){return drawOps(buildBillOps(),$("blCanvas"))}
 function refreshBill(){
 if(!billData)return;
 var months=billMonths(),tot=billTotals(months);
-$("blMode1").classList.toggle("rc-active",billMode===1);
-$("blMode2").classList.toggle("rc-active",billMode===2);
-var canDouble=!!billData.next||billData.selected.length>0;
-$("blMode2").disabled=!canDouble;
-$("blPeriodLabel").textContent="・"+months.map(function(m){return periodText(m.month)}).join(" ～ ");
+$("blPeriodLabel").textContent="・"+billRangeText(months);
 $("blSummary").textContent=months.map(function(m){
 return periodText(m.month)+"："+qtyStr(m.totalQty)+" 瓶 / NT$ "+money(m.amount);
 }).join("；")+"｜合計 "+qtyStr(tot.totalQty)+" 瓶";
+$("blHint").textContent="依排單區間共 "+months.length+" 個月，整份帳單轉成一張長圖印出（384 點寬，58mm 紙）。";
 $("blTotal").textContent="NT$ "+money(tot.amount);
-$("blHint").textContent=!canDouble
-?"無下月資料且未設定配送週期，僅可單月列印。"
-:(billData.next
-?"單月印所選月份；雙月連同下一個月一起印，兩張月曆表格上下排列，合計為兩月總和。"
-:"單月印所選月份；雙月之下月依配送週期與假日規則推算，合計為兩月總和。");
 drawBill();
 }
-function setBillMode(n){billMode=n;refreshBill()}
-$("blMode1").addEventListener("click",function(){setBillMode(1)});
-$("blMode2").addEventListener("click",function(){setBillMode(2)});
 function renderBillCopies(){
 $("blCopies1").classList.toggle("rc-active",billCopies===1);
 $("blCopies2").classList.toggle("rc-active",billCopies===2);
 }
-$("blCopies1").addEventListener("click",function(){billCopies=1;renderBillCopies()});
-$("blCopies2").addEventListener("click",function(){billCopies=2;renderBillCopies()});
+function setBillCopies(n){
+billCopies=(n===2)?2:1;
+try{localStorage.setItem("crmBillCopies",String(billCopies))}catch(e){}
+renderBillCopies();
+}
+$("blCopies1").addEventListener("click",function(){setBillCopies(1)});
+$("blCopies2").addEventListener("click",function(){setBillCopies(2)});
 function parseJsonArr(v){try{var a=JSON.parse(v||"[]");return Array.isArray(a)?a:[]}catch(e){return []}}
-function parseJsonObj(v){try{var o=JSON.parse(v||"{}");return o&&typeof o==="object"?o:{}}catch(e){return {}}}
 function openBill(data){
 data=data||{};
-var days=parseJsonArr(data.days).map(function(q){return num(q)});
-var positives=days.filter(function(q){return q>0});
-var freq={},qtyPerDay=1,best=0;
-positives.forEach(function(q){freq[q]=(freq[q]||0)+1;if(freq[q]>best){best=freq[q];qtyPerDay=q}});
+var months=parseJsonArr(data.months).map(function(mo){
+return {month:String(mo.month||""),
+startDay:(mo.start===undefined||mo.start===null)?billStartDay(mo.month):(parseInt(mo.start,10)||0),
+days:(Array.isArray(mo.days)?mo.days:[]).map(function(q){return num(q)})};
+}).filter(function(mo){return mo.month});
 billData={
-first:{month:String(data.month||""),startDay:parseInt(data.start,10)||0,days:days},
-next:data.hasNext?{month:String(data.nextMonth||billNextKey(data.month)),
-startDay:parseInt(data.nextStart,10)||0,
-days:parseJsonArr(data.nextDays).map(function(q){return num(q)})}:null,
+months:months,
 customer:String(data.customer||"").trim(),area:String(data.area||"").trim(),
 type:String(data.type||"").trim(),price:data.price,serial:String(data.serial||"").trim(),
-remark:String(data.remark||"").trim(),
-selected:parseJsonArr(data.selected).map(function(d){return parseInt(d,10)}),
-ignore:!!data.ignore,holidays:parseJsonObj(data.holidays),qtyPerDay:qtyPerDay
+remark:String(data.remark||"").trim()
 };
-billMode=1;
-billCopies=pmSettings.billCopies;
 renderBillCopies();
 $("blNoBt").classList.toggle("rc-show",!navigator.bluetooth);
 $("blNoHttps").classList.toggle("rc-show",!window.isSecureContext);
@@ -2299,10 +2148,9 @@ $("blMask").classList.add("rc-show");
 if(document.body&&document.body.style)document.body.style.overflow="hidden";
 syncConnButtons();
 refreshBill();
-pmSyncUI();
 var tot=billTotals(billMonths());
-log("已開啟配送帳單："+periodText(billData.first.month)+"，"+qtyStr(tot.totalQty)+
-" 瓶，NT$"+money(tot.amount));
+log("已開啟配送帳單："+billRangeText(billMonths())+"（"+months.length+" 個月），"+
+qtyStr(tot.totalQty)+" 瓶，NT$"+money(tot.amount)+"，預覽圖高 "+$("blCanvas").height+"px");
 }
 function closeBill(){
 $("blMask").classList.remove("rc-show");
@@ -2324,6 +2172,7 @@ $("blPrint").addEventListener("click",async function(){
 if(!billData)return;
 var tot=billTotals(billMonths());
 var errors=[];
+if(!billData.months.length)errors.push("沒有月份資料，請先設定排單區間");
 if(!billData.customer)errors.push("顧客姓名未填");
 if(!(tot.totalQty>0))errors.push("配送瓶數為 0，請先在月曆排單");
 if(!(num(billData.price)>0))errors.push("單價須大於 0");
@@ -2337,15 +2186,15 @@ toast("此瀏覽器無 Web Bluetooth，請用 Bluefy 開啟本頁列印");
 log("無 Web Bluetooth，無法列印帳單。請用 Bluefy 開啟 HTTPS 網址。");
 return;
 }
-billCopies=pmSettings.billCopies;
 if(!writeChar){await connect()}
 if(!writeChar){
-toast("請先點「連線印表機」");
-setPrintStatus("尚未連線印表機，請先點「連線印表機」。");
+toast("尚未連線，請點頁面頂端連線燈");
+setPrintStatus("尚未連線印表機，請點頁面頂端連線燈。");
 return;
 }
 drawBill();
-var bytes=pmSettings.fontMode==="firmware"?billFirmwareBytes():canvasToRasterOpts($("blCanvas"));
+var bytes=canvasToRaster($("blCanvas"));
+log("帳單長圖 "+$("blCanvas").width+"x"+$("blCanvas").height+"px，共 "+bytes.length+" bytes，分條傳輸中…");
 var allOk=true;
 for(var i=0;i<billCopies;i++){
 var ok=await doPrint(bytes,"列印帳單（第 "+(i+1)+"／"+billCopies+" 份）");
@@ -2359,181 +2208,47 @@ toast("帳單列印完成（"+billCopies+" 份）");
 }
 });
 window.__crmBill={open:openBill,close:closeBill,drawBill:drawBill,
-billMonths:billMonths,billTotals:billTotals,setMode:setBillMode};
+billMonths:billMonths,billTotals:billTotals};
 
 
-/* ===== PrintModule v6（結合 POS v3.5 設計）=====
-   開站自動檢查/已授權自動重連、份數/字體/濃度/速率記憶、
-   韌體預設字體 ESC/POS 文字指令、點陣 GS v0 分條、品質測試。 */
-var PM_KEY="crmPrintSettingsV6";
-var pmSettings={fontMode:"firmware",billCopies:1,receiptCopies:1,speed:"standard",density:0,fwEncoding:"gbk",threshold:170,deviceName:"",cut:true};
-try{var _pm=JSON.parse(localStorage.getItem(PM_KEY)||"{}");Object.assign(pmSettings,_pm)}catch(e){}
-function pmSave(){try{localStorage.setItem(PM_KEY,JSON.stringify(pmSettings))}catch(e){}}
-var PM_SPEEDS={conservative:{chunk:64,delay:30,strip:24},standard:{chunk:100,delay:20,strip:48},fast:{chunk:120,delay:5,strip:96}};
-function pmApplySpeed(){var s=PM_SPEEDS[pmSettings.speed]||PM_SPEEDS.standard;
- if($("rcChunk")){var o=document.createElement("option");o.value=s.chunk;$("rcChunk").appendChild(o);$("rcChunk").value=String(s.chunk)}
- if($("rcDelay")){var o2=document.createElement("option");o2.value=s.delay;$("rcDelay").appendChild(o2);$("rcDelay").value=String(s.delay)}}
-function pmSyncUI(){
- var f=pmSettings.fontMode==="firmware";
- if($("pmFontFirmware"))$("pmFontFirmware").classList.toggle("rc-active",f);
- if($("pmFontRaster"))$("pmFontRaster").classList.toggle("rc-active",!f);
- if($("pmBillCopies"))$("pmBillCopies").value=String(pmSettings.billCopies);
- if($("pmReceiptCopies"))$("pmReceiptCopies").value=String(pmSettings.receiptCopies);
- if($("pmSpeed"))$("pmSpeed").value=pmSettings.speed;
- if($("pmDensity"))$("pmDensity").value=String(pmSettings.density);
- if($("pmEncoding"))$("pmEncoding").value=pmSettings.fwEncoding;
- if($("pmThreshold"))$("pmThreshold").value=String(pmSettings.threshold);
- if($("pmTextPreview")){$("pmTextPreview").style.display=f?"block":"none";
-  if(f&&billData)$("pmTextPreview").textContent=billTextLines().map(function(l){return l.text}).join("\n")}
- if($("blPrint"))$("blPrint").textContent="🖨 列印帳單 "+pmSettings.billCopies+" 份（"+(f?"韌體字體":"點陣黑體")+"）";
- pmApplySpeed();
-}
-function pmBind(){
- if(!$("pmFontFirmware"))return;
- $("pmFontFirmware").addEventListener("click",function(){pmSettings.fontMode="firmware";pmSave();pmSyncUI();log("字體模式：韌體預設字體（已記住）")});
- $("pmFontRaster").addEventListener("click",function(){pmSettings.fontMode="raster";pmSave();pmSyncUI();log("字體模式：點陣黑體（已記住）")});
- $("pmBillCopies").addEventListener("change",function(){pmSettings.billCopies=Math.min(5,Math.max(1,parseInt(this.value,10)||1));billCopies=pmSettings.billCopies;pmSave();pmSyncUI()});
- $("pmReceiptCopies").addEventListener("change",function(){pmSettings.receiptCopies=Math.min(5,Math.max(1,parseInt(this.value,10)||1));copies=pmSettings.receiptCopies;pmSave();pmSyncUI()});
- $("pmSpeed").addEventListener("change",function(){pmSettings.speed=this.value;pmSave();pmSyncUI();log("傳輸速率已記住："+this.value)});
- $("pmDensity").addEventListener("change",function(){pmSettings.density=parseInt(this.value,10)||0;pmSave();log("列印濃度已記住："+pmSettings.density)});
- $("pmEncoding").addEventListener("change",function(){pmSettings.fwEncoding=this.value;pmSave();pmSyncUI()});
- $("pmThreshold").addEventListener("change",function(){pmSettings.threshold=parseInt(this.value,10)||170;pmSave()});
- $("pmFwTest").addEventListener("click",async function(){if(!writeChar){toast("請先連線印表機");return}await doPrint(firmwareTestBytes(),"韌體字體測試頁")});
- $("pmQualityTest").addEventListener("click",async function(){if(!writeChar){toast("請先連線印表機");return}
-  var plans=[["保守","64B/30ms 分條24 閾值185",{chunk:64,delay:30,strip:24,th:185}],["標準","100B/20ms 分條48 閾值170",{chunk:100,delay:20,strip:48,th:170}],["高速","120B/5ms 分條96 閾值150",{chunk:120,delay:5,strip:96,th:150}]];
-  for(var i=0;i<plans.length;i++){await sendBytes(canvasToRasterOpts(qualityTestCanvas("品質測試 "+plans[i][0],plans[i][1]),plans[i][2]),"品質測試 "+plans[i][0],plans[i][2]);await sleep(500)}
-  toast("品質測試完成，選最完整的一段設為傳輸速率")});
- var nb=$("navBill");if(nb)nb.addEventListener("click",function(){if(billData){$("blMask").classList.add("rc-show");refreshBill();pmSyncUI()}else toast("先點一張訂單進編輯頁，在月曆卡按「帳單列印」")});
- var nr=$("navReceipt");if(nr)nr.addEventListener("click",function(){$("rcMask").classList.add("rc-show");pmSyncUI()});
- var tc=$("topConn");if(tc)tc.addEventListener("click",function(){if(writeChar)toast("印表機已連線："+(device&&device.name||""));else connect()});
-}
-/* 韌體字體編碼（TextDecoder 反查 GBK/Big5） */
-var _encMaps={};
-function encMap(enc){if(_encMaps[enc])return _encMaps[enc];var map=new Map();
- try{var dec=new TextDecoder(enc,{fatal:true});
- for(var hi=0x81;hi<=0xFE;hi++)for(var lo=0x40;lo<=0xFE;lo++){if(lo===0x7F)continue;
-  try{var ch=dec.decode(new Uint8Array([hi,lo]));if(ch&&ch.length===1&&ch!=="\uFFFD"&&!map.has(ch))map.set(ch,[hi,lo])}catch(e){}}
- }catch(e){log("TextDecoder("+enc+") 不支援："+e.message)}
- _encMaps[enc]=map;return map}
-function cleanText(t){return String(t||"").replace(/[🎋🍃🔗]/g,"").replace(/・/g,".").replace(/—/g,"-").replace(/　/g," ").trim()}
-function charW(ch){return ch.charCodeAt(0)<128?1:2}
-function strW(t){var w=0;for(var i=0;i<t.length;i++)w+=charW(t[i]);return w}
-function padR(t,w){t=cleanText(t);while(strW(t)<w)t+=" ";return t}
-function padL(t,w){t=cleanText(t);while(strW(t)<w)t=" "+t;return t}
-function centerT(t,w){t=cleanText(t);var p=Math.max(0,Math.floor((w-strW(t))/2));return " ".repeat(p)+t}
-function encodeLine(text,enc,missing){var map=encMap(enc),bytes=[];
- for(var i=0;i<text.length;i++){var ch=text[i],code=ch.charCodeAt(0);
-  if(code<128){bytes.push(code);continue}
-  var pair=map.get(ch);if(pair){bytes.push(pair[0],pair[1])}else{bytes.push(0x3F);missing.count++;if(missing.chars.length<10)missing.chars.push(ch)}}
- return bytes}
-function linesToEscPos(lines){var enc=pmSettings.fwEncoding,missing={count:0,chars:[]},bytes=[];
- function push(){for(var i=0;i<arguments.length;i++)bytes.push(arguments[i])}
- push(0x1B,0x40);push(0x1D,0x28,0x4B,0x02,0x00,0x31,pmSettings.density||0);
- push(0x1C,0x26);push(0x1B,0x33,34);
- lines.forEach(function(ln){push(0x1B,0x61,ln.align||0);push(0x1B,0x21,ln.size||0);push(0x1B,0x45,ln.bold?1:0);
-  encodeLine(ln.text,enc,missing).forEach(function(b){bytes.push(b)});push(0x0A)});
- push(0x1B,0x45,0);push(0x1B,0x21,0);push(0x1C,0x2E);push(0x0A,0x0A,0x0A,0x0A);
- if(pmSettings.cut)push(0x1D,0x56,0x42,0x00);
- if(missing.count)log("韌體編碼("+enc+")查無 "+missing.count+" 字，以 ? 代替："+missing.chars.join(""));
- return new Uint8Array(bytes)}
-function firmwareTestBytes(){return linesToEscPos([
- {text:"韌體字體測試頁",align:1,size:0x11,bold:true},
- {text:"--------------------------------"},
- {text:"五寮尖羊奶 配送帳單",bold:true},
- {text:"繁體字測試：麼這裡謝謝惠顧"},
- {text:"編碼 "+pmSettings.fwEncoding.toUpperCase()+" / ESC/POS 文字模式"},
- {text:"若中文亂碼，請換另一種編碼再印"}])}
-/* 帳單韌體文字版：月曆表格等寬欄位（每格4欄：日期+圈選瓶數） */
-function billTextLines(){var months=billMonths(),tot=billTotals(months),L=[];
- function add(t,o){o=o||{};L.push({text:t,align:o.align||0,size:o.size||0,bold:!!o.bold})}
- add("配送帳單",{align:1,size:0x11,bold:true});
- add(months.map(function(m){return periodText(m.month)}).join(" ~ "),{align:1,bold:true});
- add("--------------------------------");
- add(padR("顧客 "+(billData.customer||""),20)+padL(billData.area||"未分區",12));
- add(padR("產品 "+(billData.type||"羊奶"),20)+padL("NT$"+money(num(billData.price))+"/瓶",12));
- add("流水號 "+(billData.serial||"未產生"));
- months.forEach(function(mo){
-  add("--------------------------------");
-  add(periodText(mo.month)+"  "+qtyStr(mo.totalQty)+"瓶 NT$"+money(mo.amount),{bold:true});
-  add("  一  二  三  四  五  六  日",{bold:true});
-  var cells=[];for(var i=0;i<mo.startDay;i++)cells.push("    ");
-  mo.days.forEach(function(q,idx){var d=idx+1;
-   cells.push(q>0?padL("("+d+")"+(q>1?"x"+q:""),4):padL(String(d),4))});
-  while(cells.length%7)cells.push("    ");
-  for(var r=0;r<cells.length;r+=7)add(cells.slice(r,r+7).join(""));
-  if(mo.inferred)add("※本月依配送週期推算");
- });
- add("================================");
- add(padR("總瓶數",20)+padL(qtyStr(tot.totalQty)+" 瓶",12),{bold:true});
- add(padR("應收金額",18)+padL("NT$ "+money(tot.amount),14),{bold:true,size:0x01});
- if(billData.remark)add("備註："+billData.remark);
- BILL_PAYMENT_LINES.forEach(function(line){if(line)add(cleanText(line))});
- add("五寮尖羊奶.謝謝惠顧",{align:1,bold:true});
- return L}
-function billFirmwareBytes(){return linesToEscPos(billTextLines())}
-/* 點陣品質測試 canvas */
-function qualityTestCanvas(label,sub){var cv=document.createElement("canvas");cv.width=384;cv.height=300;
- var ctx=cv.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,384,300);ctx.fillStyle="#000";ctx.textBaseline="top";
- ctx.font="900 30px "+FONT;ctx.textAlign="center";ctx.fillText(label,192,10);
- ctx.font="700 20px "+FONT;ctx.fillText(sub,192,50);ctx.textAlign="left";
- ctx.fillRect(12,84,360,1);ctx.fillRect(12,92,360,2);ctx.fillRect(12,102,360,4);
- ctx.font="700 20px "+FONT;ctx.fillText("小字20 五寮尖羊奶盤點 1234567890",12,118);
- ctx.font="900 26px "+FONT;ctx.fillText("粗體26 大羊奶 x 22 瓶",12,150);
- ctx.font="400 26px "+FONT;ctx.fillText("一般26 中羊奶 x 28 瓶",12,190);
- ctx.fillRect(12,230,80,40);
- for(var y=0;y<5;y++)for(var x=0;x<5;x++)if((x+y)%2===0)ctx.fillRect(120+x*16,230+y*8,16,8);
- ctx.font="700 18px "+FONT;ctx.fillText("黑塊/棋盤格",230,240);
- return cv}
-function canvasToRasterOpts(cv,opts){opts=opts||{};var strip=opts.strip||48,th=opts.th!==undefined?opts.th:pmSettings.threshold;
- var ctx=cv.getContext("2d"),img=ctx.getImageData(0,0,cv.width,cv.height).data,bpr=cv.width/8,chunks=[];
- chunks.push(new Uint8Array([0x1B,0x40,0x1D,0x28,0x4B,0x02,0x00,0x31,pmSettings.density||0,0x1B,0x61,0x00]));
- for(var y0=0;y0<cv.height;y0+=strip){var rows=Math.min(strip,cv.height-y0);
-  var seg=new Uint8Array(8+bpr*rows);
-  seg.set([0x1D,0x76,0x30,0x00,bpr&0xFF,(bpr>>8)&0xFF,rows&0xFF,(rows>>8)&0xFF],0);
-  for(var y=0;y<rows;y++)for(var x=0;x<cv.width;x++){var i=((y0+y)*cv.width+x)*4;
-   var lum=0.299*img[i]+0.587*img[i+1]+0.114*img[i+2];
-   if(img[i+3]>40&&lum<th)seg[8+y*bpr+(x>>3)]|=(0x80>>(x&7))}
-  chunks.push(seg)}
- chunks.push(new Uint8Array([0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x00]));
- var total=chunks.reduce(function(s,c){return s+c.length},0),out=new Uint8Array(total),off=0;
- chunks.forEach(function(c){out.set(c,off);off+=c.length});return out}
-/* 開站自動檢查 + 已授權自動重連 */
-var pmManualDisconnect=false,pmReconnectTries=0;
-async function pmAutoCheck(){
- log("PrintModule v6 開站自動檢查：secureContext="+window.isSecureContext+" bluetooth="+!!navigator.bluetooth);
- if(!navigator.bluetooth){pmTopState("無藍牙","#c0392b");return}
- if(navigator.bluetooth.getAvailability){try{log("getAvailability() = "+await navigator.bluetooth.getAvailability())}catch(e){}}
- if(navigator.bluetooth.getDevices){
-  try{var devs=await navigator.bluetooth.getDevices();
-   var target=devs.filter(function(d){return d.name&&(d.name===pmSettings.deviceName||/^Printer|^XP/.test(d.name))})[0]||devs[0];
-   if(target){log("找到已授權裝置 "+(target.name||"")+"，自動重連…");device=target;
-    device.addEventListener("gattserverdisconnected",onDisconnected);
-    server=await device.gatt.connect();
-    var writables=await discoverWritables(server);
-    if(writables.length){writeChar=pickWriteChar(writables);setConn("on","已連線："+(device.name||"印表機"));syncConnButtons();log("自動重連成功，寫入特徵 "+writeChar.uuid);return}}
-   log("尚無已授權裝置，首次請點頂欄連線燈授權，之後開站自動重連。");
-  }catch(e){log("getDevices 自動重連未成功（Bluefy 可能未實作）："+errDetail(e))}
- }else log("此瀏覽器未實作 getDevices，開站已檢查，請點頂欄連線燈一鍵連線。");
- pmTopState("點我連線","#e67e22");
-}
-function pmTopState(t,color){var el=$("topConnState"),dot=$("topConnDot");
+/* ===== PrintModule v6.1（簡化版）=====
+   開站自動檢查/已授權自動重連；帳單與收據一律一張長圖（GS v0 分條）；
+   無字體/編碼/濃度/速率設定，傳輸參數寫死保守值。 */
+var manualDisconnect=false,reconnectTries=0;
+function topState(t,color){var el=$("topConnState"),dot=$("topConnDot");
  if(el)el.textContent=t;if(dot)dot.style.background=color}
 function pickWriteChar(writables){
  for(var i=0;i<writables.length;i++)if(/ff02/i.test(writables[i].uuid))return writables[i];
  for(var j=0;j<writables.length;j++)if(writables[j].properties.write)return writables[j];
  return writables[0]}
-window.PrintModule={connect:connect,autoCheck:pmAutoCheck,isConnected:function(){return !!writeChar},
- getSettings:function(){return Object.assign({},pmSettings)},
- setSettings:function(s){Object.assign(pmSettings,s||{});pmSave();pmSyncUI()},
- printBytes:function(bytes,label){return doPrint(bytes,label||"列印")},
- printCanvas:function(cv,label){return doPrint(canvasToRasterOpts(cv),label||"點陣列印")},
- printText:function(lines,label){return doPrint(linesToEscPos(lines),label||"韌體字體列印")}};
-pmBind();pmSyncUI();pmAutoCheck();setInterval(function(){if(writeChar)pmTopState("已連線","#1e9e57")},1500);
+async function autoCheck(){
+ log("開站自動檢查：secureContext="+window.isSecureContext+" bluetooth="+!!navigator.bluetooth);
+ if(!navigator.bluetooth){topState("無藍牙","#c0392b");return}
+ if(navigator.bluetooth.getAvailability){try{log("getAvailability() = "+await navigator.bluetooth.getAvailability())}catch(e){}}
+ if(navigator.bluetooth.getDevices){
+  try{var devs=await navigator.bluetooth.getDevices();
+   var savedName="";try{savedName=localStorage.getItem("crmPrinterName")||""}catch(e){}
+   var target=devs.filter(function(d){return d.name&&(d.name===savedName||/^Printer|^XP/.test(d.name))})[0]||devs[0];
+   if(target){log("找到已授權裝置 "+(target.name||"")+"，自動重連…");device=target;
+    device.addEventListener("gattserverdisconnected",onDisconnected);
+    server=await device.gatt.connect();
+    var writables=await discoverWritables(server);
+    if(writables.length){writeChar=pickWriteChar(writables);setConn("on","已連線："+(device.name||"印表機"));syncConnButtons();log("自動重連成功，寫入特徵 "+writeChar.uuid);return}}
+   log("尚無已授權裝置，首次請點頂端連線燈授權，之後開站自動重連。");
+  }catch(e){log("getDevices 自動重連未成功（Bluefy 可能未實作）："+errDetail(e))}
+ }else log("此瀏覽器未實作 getDevices，開站已檢查，請點頂端連線燈一鍵連線。");
+ topState("點我連線","#e67e22");
+}
+var tc=$("topConn");
+if(tc)tc.addEventListener("click",function(){if(writeChar)toast("印表機已連線："+((device&&device.name)||""));else connect()});
+window.PrintModule={connect:connect,autoCheck:autoCheck,isConnected:function(){return !!writeChar},
+ printCanvas:function(cv,label){return doPrint(canvasToRaster(cv),label||"列印")}};
+autoCheck();
 
 /* ---------- init ---------- */
 $("rcDate").value=todayStr();
 renderCopies();
-log("CRM v6 列印就緒。XP-Q90EC / 58mm / 384 dots / PrintModule（韌體字體預設＋點陣分條）。");
+log("CRM v6.1 列印就緒。XP-Q90EC / 58mm / 384 dots / 一張長圖分條傳輸。");
 log("Web Bluetooth："+(navigator.bluetooth?"可用":"不可用（請用 Bluefy）")+
 "；HTTPS："+(window.isSecureContext?"是":"否"));
 window.__crmReceipt={open:openReceipt,close:closeReceipt,validate:validate,
